@@ -21,4 +21,5 @@ jobs:
           cache: maven
       - run: mvn --batch-mode package
       - name: Check that the app is in the package
-        run: unzip -p target/des-from-scratch.jar META-INF/MANIFEST.MF | grep -q 'Main-Class: ui.App'
+        run: |
+          unzip -p target/des-from-scratch.jar META-INF/MANIFEST.MF | grep -q 'Main-Class: ui.App'
