@@ -1,6 +1,6 @@
-# Simplified DES in Java
+# DES from scratch
 
-An exercise to understand how the [Data Encryption Standard](https://en.wikipedia.org/wiki/Data_Encryption_Standard) works: bit permutations, 16 rounds of a Feistel network, then Triple DES. It is written from scratch, with a small Swing interface.
+An exercise to understand how the [Data Encryption Standard](https://en.wikipedia.org/wiki/Data_Encryption_Standard) works: bit permutations, 16 rounds of a Feistel network, then Triple DES. It is written in Java without any cryptography library, with a small Swing interface.
 
 > Student project, made by a team of three in the third year of a computer science degree at INU Champollion (2022). The subject was proposed by F. Pouit.
 
@@ -21,8 +21,8 @@ As asked by the subject, the S-boxes and the key permutations are drawn at rando
 Requires Java 11 or later.
 
 ```sh
-git clone https://github.com/LucasVbr/data-encryption-standard.git
-cd data-encryption-standard
+git clone https://github.com/LucasVbr/des-from-scratch.git
+cd des-from-scratch
 javac -encoding UTF-8 -d out $(find src -name '*.java')
 java -cp out ui.App
 ```
@@ -39,7 +39,7 @@ The tests use JUnit 5, included in `lib`. Run them from an IDE such as IntelliJ 
 
 ## Changes since the project was handed in
 
-Version [1.0.0](https://github.com/LucasVbr/data-encryption-standard/tree/v1.0.0) is the original. Later fixes, made with the help of Claude:
+Version [1.0.0](https://github.com/LucasVbr/des-from-scratch/tree/v1.0.0) is the original. Later fixes, made with the help of Claude:
 
 - Triple DES lost data about one time out of three, on a message of 43 characters
 - encrypting a second message made the first one impossible to decrypt
