@@ -31,3 +31,6 @@ bin/
 .idea/**/*
 projet-cryptography.iml
 *.class
+
+### Maven ###
+target/
