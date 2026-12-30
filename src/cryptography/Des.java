@@ -5,6 +5,7 @@
  */
 package cryptography;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Random;
@@ -19,7 +20,7 @@ public class Des {
 
     public static final int TAILLE_BLOC = 64;
     private static final int TAILLE_SOUS_BLOC = 32;
-    private static final int NB_ROUND = 1;
+    private static final int NB_ROUND = 16;
     private static final int[] TAB_DECALAGE = {1, 1, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 1};
     private static final int[] PERM_INITIALE = {
             58, 50, 42, 34, 26, 18, 10, 2,
@@ -64,6 +65,7 @@ public class Des {
     public final ArrayList<int[][]> table_S;
     public ArrayList<int[]> table_cles;
     private int[] masterKey = new int[64];
+    private boolean clesGenerees = false;
 
     /**
      * Crée un nouveau Des avec une masterKey aléatoire
@@ -302,32 +304,6 @@ public class Des {
     }
 
     /**
-     * Remove the last character if it contains only zeros
-     *
-     * @param messageDecrypte Tableau de bit qui possède des caractères nulls
-     * @return int[] = array without the last 8 bits if they were all zeroes
-     */
-    public static int[] removeCharNull(int[] messageDecrypte) {
-
-        int[][] blocsOfOctet = decoupage(messageDecrypte, messageDecrypte.length / 8);
-
-        ArrayList<Integer> msg_decrypt = new ArrayList<>();
-
-        for (int[] octet : blocsOfOctet) {
-            StringBuilder stringBuilderOctet = new StringBuilder();
-            for (int i : octet) stringBuilderOctet.append(i);
-            String stringOctet = stringBuilderOctet.toString();
-            int c = Integer.parseInt(stringOctet, 2);
-
-            if ((char) c != 0) {
-                for (int i : octet) msg_decrypt.add(i);
-            }
-        }
-
-        return msg_decrypt.stream().mapToInt(i -> i).toArray();
-    }
-
-    /**
      * Calcul de la fonction S
      *
      * @param tab     Tableau
@@ -425,47 +401,55 @@ public class Des {
     }
 
     /**
+     * Génère les clés et les tables S de toutes les rondes, une seule fois :
+     * les messages déjà cryptés doivent rester décryptables.
+     */
+    private void genereCles() {
+        if (clesGenerees) return;
+
+        this.table_cles.clear();
+        this.table_S.clear();
+        for (int n = 0; n < NB_ROUND; n++) {
+            this.genereCle(n);
+            this.genereS(n);
+        }
+        clesGenerees = true;
+    }
+
+    /**
+     * Convertit un message en bits (UTF-8), complété par des 0 pour remplir le dernier bloc
+     *
+     * @param message Message à convertir
+     * @return Les bits du message, dont la taille est un multiple de {@link #TAILLE_BLOC}
+     */
+    static int[] messageToBlocs(String message) {
+        byte[] octets = message.getBytes(StandardCharsets.UTF_8);
+        int[] bits = stringToBits(new String(octets, StandardCharsets.ISO_8859_1));
+        int nbBlocs = (int) Math.ceil(bits.length / (double) TAILLE_BLOC);
+        return Arrays.copyOf(bits, nbBlocs * TAILLE_BLOC);
+    }
+
+    /**
+     * Opération inverse de {@link #messageToBlocs(String)}
+     *
+     * @param bits Les bits d'un message décrypté
+     * @return Le message, sans les 0 ajoutés à la fin
+     */
+    static String blocsToMessage(int[] bits) {
+        byte[] octets = bitsToString(bits).getBytes(StandardCharsets.ISO_8859_1);
+        int taille = octets.length;
+        while (taille > 0 && octets[taille - 1] == 0) taille--;
+        return new String(octets, 0, taille, StandardCharsets.UTF_8);
+    }
+
+    /**
      * Crypte un message
      *
-     * @param messageClair Chaine de caractère à crypter (attention uniquement des caractères ascii)
+     * @param messageClair Chaine de caractère à crypter
      * @return Le message crypté en binaire
      */
     public int[] crypte(String messageClair) {
-
-        int[] messageBinaire = stringToBits(messageClair);
-        int taille = (int) Math.ceil(messageBinaire.length / (float) TAILLE_BLOC);
-
-        // Crée un tableau de taille fixe avec le messageBinaire (l'espace vide est comblé par des bits 0)
-        int[] messageBinaireTailleFixe = new int[taille * TAILLE_BLOC];
-        Arrays.fill(messageBinaireTailleFixe, 0);
-        System.arraycopy(messageBinaire, 0, messageBinaireTailleFixe, 0, messageBinaire.length);
-
-        int[][] decoupe = decoupage(messageBinaireTailleFixe, taille);
-        int[][] messageBinaireCrypte = new int[taille][TAILLE_BLOC];
-
-        //Boucle de génération 16 des clés
-        for (int n = 0;
-             n < (TAILLE_BLOC / 4);
-             this.genereCle(n), this.genereS(n), n++)
-            ; // Empty body
-
-        for (int i = 0; i < decoupe.length; i++) {
-            permutation(PERM_INITIALE, decoupe[i]);
-
-            int[][] secondeDecoupe = decoupage(decoupe[i], 2);
-
-            for (int n = 0; n < 16; n++) {
-                int[] Gn1 = new int[secondeDecoupe[1].length];
-                System.arraycopy(secondeDecoupe[1], 0, Gn1, 0, Gn1.length);
-                int[] F = fonction_F(n, secondeDecoupe[1]);
-                secondeDecoupe[1] = xor(secondeDecoupe[0], F);
-                secondeDecoupe[0] = Gn1;
-            }
-
-            messageBinaireCrypte[i] = recollageBloc(secondeDecoupe);
-            invPermutation(PERM_INITIALE, messageBinaireCrypte[i]);
-        }
-        return recollageBloc(messageBinaireCrypte);
+        return crypteBits(messageToBlocs(messageClair));
     }
 
     /**
@@ -475,25 +459,67 @@ public class Des {
      * @return Le message décrypté
      */
     public String decrypte(int[] messageCode) {
-        int[][] decoupe = decoupage(messageCode, messageCode.length / TAILLE_BLOC);
+        return blocsToMessage(decrypteBits(messageCode));
+    }
 
+    /**
+     * Crypte une liste de bits
+     *
+     * @param bits Liste de bits, dont la taille est un multiple de {@link #TAILLE_BLOC}
+     * @return Les bits cryptés
+     */
+    int[] crypteBits(int[] bits) {
+        verifieTaille(bits);
+        genereCles();
+        if (bits.length == 0) return new int[]{};
+
+        int[][] decoupe = decoupage(bits, bits.length / TAILLE_BLOC);
         for (int i = 0; i < decoupe.length; i++) {
             permutation(PERM_INITIALE, decoupe[i]);
             int[][] bloc32 = decoupage(decoupe[i], 2);
 
-            for (int n = 15; n >= 0; n--) {
-                int[] dn1 = new int[bloc32[0].length];
-                System.arraycopy(bloc32[0], 0, dn1, 0, dn1.length);
-                bloc32[0] = xor(bloc32[1], fonction_F(n, dn1));
-                bloc32[1] = dn1;
-
+            for (int n = 0; n < NB_ROUND; n++) {
+                int[] droite = bloc32[1];
+                bloc32[1] = xor(bloc32[0], fonction_F(n, droite));
+                bloc32[0] = droite;
             }
+
             decoupe[i] = recollageBloc(bloc32);
             invPermutation(PERM_INITIALE, decoupe[i]);
         }
-        int[] messageDecrypte = recollageBloc(decoupe);
+        return recollageBloc(decoupe);
+    }
 
-        return bitsToString(removeCharNull(messageDecrypte));
+    /**
+     * Décrypte une liste de bits
+     *
+     * @param bits Liste de bits, résultat de {@link #crypteBits(int[])}
+     * @return Les bits décryptés
+     */
+    int[] decrypteBits(int[] bits) {
+        verifieTaille(bits);
+        genereCles();
+        if (bits.length == 0) return new int[]{};
+
+        int[][] decoupe = decoupage(bits, bits.length / TAILLE_BLOC);
+        for (int i = 0; i < decoupe.length; i++) {
+            permutation(PERM_INITIALE, decoupe[i]);
+            int[][] bloc32 = decoupage(decoupe[i], 2);
+
+            for (int n = NB_ROUND - 1; n >= 0; n--) {
+                int[] gauche = bloc32[0];
+                bloc32[0] = xor(bloc32[1], fonction_F(n, gauche));
+                bloc32[1] = gauche;
+            }
+
+            decoupe[i] = recollageBloc(bloc32);
+            invPermutation(PERM_INITIALE, decoupe[i]);
+        }
+        return recollageBloc(decoupe);
+    }
+
+    private static void verifieTaille(int[] bits) {
+        if (bits.length % TAILLE_BLOC != 0)
+            throw new IllegalArgumentException("La taille doit être un multiple de " + TAILLE_BLOC + " bits");
     }
 }
-

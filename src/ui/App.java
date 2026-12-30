@@ -1,14 +1,25 @@
 package ui;
 
 import javax.swing.*;
+import java.awt.*;
 
+/**
+ * Menu de l'application
+ */
 public class App extends JFrame {
-    private JPanel mainPanel;
-    private JButton desButton, tripleDesButton, quitterButton;
 
     public App() {
         super("Projet Cryptographie");
 
+        JButton desButton = new JButton("Des");
+        JButton tripleDesButton = new JButton("Triple Des");
+        JButton quitterButton = new JButton("Quitter");
+
+        JPanel mainPanel = new JPanel(new GridLayout(3, 1, 0, 10));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(30, 100, 30, 100));
+        mainPanel.add(desButton);
+        mainPanel.add(tripleDesButton);
+        mainPanel.add(quitterButton);
         this.add(mainPanel);
 
         // Actions
@@ -22,6 +33,6 @@ public class App extends JFrame {
     }
 
     public static void main(String[] args) {
-        new App();
+        SwingUtilities.invokeLater(App::new);
     }
 }
