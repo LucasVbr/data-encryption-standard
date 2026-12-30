@@ -465,4 +465,33 @@ class DesTest {
             assertEquals(message, des.decrypte(messageCrypte));
         }
     }
+
+    @Test
+    @DisplayName("decrypte() retrouve le message quelles que soient les clés")
+    void crypteDecrypteClesAleatoires() {
+        String message = "Bonjour tout le monde, ceci est un message.";
+        for (int i = 0; i < 500; i++) {
+            Des chiffre = new Des();
+            assertEquals(message, chiffre.decrypte(chiffre.crypte(message)));
+        }
+    }
+
+    @Test
+    @DisplayName("un second message n'empêche pas de décrypter le premier")
+    void crypterPlusieursMessages() {
+        Des chiffre = new Des();
+        int[] premier = chiffre.crypte("Premier message");
+        int[] second = chiffre.crypte("Second");
+        assertEquals("Premier message", chiffre.decrypte(premier));
+        assertEquals("Second", chiffre.decrypte(second));
+    }
+
+    @Test
+    @DisplayName("tous les caractères sont acceptés")
+    void crypteDecrypteCaracteresSpeciaux() {
+        for (String message : new String[]{"", "éàç", "10 €", "ā", "日本語", "🔐", "12345678"}) {
+            Des chiffre = new Des();
+            assertEquals(message, chiffre.decrypte(chiffre.crypte(message)));
+        }
+    }
 }
