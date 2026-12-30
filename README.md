@@ -18,13 +18,13 @@ As asked by the subject, the S-boxes and the key permutations are drawn at rando
 
 ## Getting started
 
-Requires Java 11 or later.
+Requires Java 11 or later and [Maven](https://maven.apache.org).
 
 ```sh
 git clone https://github.com/LucasVbr/des-from-scratch.git
 cd des-from-scratch
-javac -encoding UTF-8 -d out $(find src -name '*.java')
-java -cp out ui.App
+mvn package
+java -jar target/des-from-scratch.jar
 ```
 
 In code:
@@ -35,7 +35,7 @@ int[] encrypted = cipher.crypte("Hello World!");
 String message = cipher.decrypte(encrypted);
 ```
 
-The tests use JUnit 5, included in `lib`. Run them from an IDE such as IntelliJ IDEA, with `test` marked as the test folder.
+`mvn package` also runs the tests. To run them alone, use `mvn test`.
 
 ## Changes since the project was handed in
 
